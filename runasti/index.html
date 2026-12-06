@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RunAsTI · 以 TrustedInstaller 运行 — Windows 右键小工具</title>
+<meta name="description" content="RunAsTI：在 Windows 右键菜单里加一项「以 TrustedInstaller 运行」，让任意程序拿到真正的 TrustedInstaller 令牌，28 项特权全开，支持一键完全卸载。">
+<style>
+  :root{
+    --bg:#0f1115; --surface:#171a21; --surface2:#1e2230; --border:#2a2f3a;
+    --text:#e8eaf0; --dim:#9aa2b1; --accent:#3ddc84;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:Inter,"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    line-height:1.65;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:960px;margin:0 auto;padding:0 24px}
+  header{padding:26px 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+  .brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:20px}
+  .brand img{width:36px;height:36px;border-radius:10px}
+  .nav a{color:var(--dim);margin-left:20px;font-weight:600}
+  .hero{padding:56px 0 40px}
+  .hero h1{font-size:44px;line-height:1.15;margin:0 0 16px;font-weight:800}
+  .hero p{font-size:18px;color:var(--dim);max-width:680px;margin:0 0 28px}
+  .btns{display:flex;gap:14px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:12px;
+    font-weight:700;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+  .btn.primary{background:var(--accent);color:#06210f;border:none}
+  .btn:hover{text-decoration:none;filter:brightness(1.06)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;padding:8px 0 56px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px}
+  .card h3{margin:0 0 8px;font-size:16px}
+  .card p{margin:0;color:var(--dim);font-size:14px}
+  section{padding:40px 0;border-top:1px solid var(--border)}
+  h2{font-size:24px;margin:0 0 20px}
+  .shot{width:100%;border:1px solid var(--border);border-radius:14px;display:block}
+  .ver{background:var(--surface);border:1px solid var(--border);border-radius:14px;
+    padding:18px;margin-bottom:14px}
+  .ver .top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .ver .tag{font-weight:800;font-size:18px}
+  .ver .date{color:var(--dim);font-size:13px}
+  .badge{background:rgba(61,220,132,.15);color:var(--accent);border-radius:8px;
+    padding:2px 10px;font-size:12px;font-weight:700}
+  .ver .notes{color:var(--dim);font-size:14px;white-space:pre-wrap;margin:8px 0 12px}
+  .ver .dl{display:flex;gap:10px;flex-wrap:wrap}
+  .ver .dl a{font-size:14px}
+  footer{padding:40px 0;color:var(--dim);font-size:13px;border-top:1px solid var(--border)}
+  code{background:var(--surface2);padding:2px 6px;border-radius:6px;font-size:13px}
+  pre{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px;overflow:auto;font-size:13px}
+  .warn{background:rgba(255,176,32,.10);border:1px solid rgba(255,176,32,.35);
+    border-radius:14px;padding:16px 18px;color:#ffcf70;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><img src="icon.svg" alt="">RunAsTI</div>
+    <nav class="nav">
+      <a href="#download">下载</a>
+      <a href="#features">功能</a>
+      <a href="#install">安装</a>
+      <a href="https://github.com/Qiuqiu2017/runasti" target="_blank" rel="noopener">GitHub</a>
+      <a href="/">导航</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <h1>右键一下，用 TrustedInstaller 的身份跑程序</h1>
+    <p>RunAsTI 是一个 Windows 小工具：创建 TrustedInstaller 账户并给它 TI 的完整权限，再在右键菜单里
+       加一项「以 TrustedInstaller 运行」。之后任何程序、文档、文件夹都能以 TI 令牌启动——
+       任务管理器里用户名显示 <code>TrustedInstaller</code>，28 项特权全部启用，不需要 UAC。</p>
+    <div class="btns">
+      <a class="btn primary" href="#download">下载 v1.0.0</a>
+      <a class="btn" href="https://github.com/Qiuqiu2017/runasti" target="_blank" rel="noopener">查看源码</a>
+      <a class="btn" href="#features">看看功能</a>
+    </div>
+  </div>
+
+  <div class="cards">
+    <div class="card"><h3>右键即用</h3><p>exe、文档、文件夹、磁盘、桌面空白处都有「以 TrustedInstaller 运行」，所有用户可用。</p></div>
+    <div class="card"><h3>真 TI 身份</h3><p>不是套壳：令牌的 user SID 就是 <code>S-1-5-80-956008885-…</code>，任务管理器/Process Explorer 都显示 TrustedInstaller。</p></div>
+    <div class="card"><h3>28 项特权全开</h3><p>SeTcb、SeDebug、SeBackup、SeRestore、SeTakeOwnership、SeLoadDriver……全部已启用，不是"存在但禁用"。</p></div>
+    <div class="card"><h3>登录即弹</h3><p>登录 TrustedInstaller 账户时自动打开一个 TI 控制台，标题带「管理员」。</p></div>
+    <div class="card"><h3>锁屏 Shift×5</h3><p>可选功能：登录/锁屏界面连按 5 次 Shift，直接弹出 TI 控制台。默认安装，可用 <code>-NoStickyKeys</code> 关闭。</p></div>
+    <div class="card"><h3>完全卸载</h3><p>账户、LSA 权限、两个计划任务、右键菜单、IFEO 钩子、快捷方式、配置文件与注册表项全部清理，并做残留扫描。</p></div>
+  </div>
+
+  <section id="download">
+    <h2>下载</h2>
+    <div class="ver">
+      <div class="top">
+        <span class="tag">v1.0.0</span>
+        <span class="badge">最新</span>
+        <span class="date">2026-12-05</span>
+      </div>
+      <div class="notes">首个版本：TrustedInstaller 账户 + 28 项特权 + 合成 TI 令牌 + 全局右键菜单 +
+常驻启动代理 + 登录弹窗 + 锁屏 Shift×5 + 完全卸载与残留扫描。</div>
+      <div class="dl">
+        <a class="btn" href="https://github.com/Qiuqiu2017/runasti/releases/download/v1.0.0/runasti-1.0.0.zip">下载 zip</a>
+        <a class="btn" href="https://github.com/Qiuqiu2017/runasti/releases/tag/v1.0.0" target="_blank" rel="noopener">Release 说明</a>
+        <a class="btn" href="https://github.com/Qiuqiu2017/runasti" target="_blank" rel="noopener">源码</a>
+      </div>
+    </div>
+    <p style="color:var(--dim)">面向 Windows 10 / 11（x64）。纯 PowerShell + 系统自带组件，安装时用系统内的
+      <code>csc.exe</code> 现场编译助手程序，不附带任何第三方二进制。</p>
+  </section>
+
+  <section id="install">
+    <h2>安装 / 卸载</h2>
+    <p>解压后，右键 PowerShell 运行（会自动请求管理员权限）：</p>
+    <pre>powershell -ExecutionPolicy Bypass -File .\TrustedInstallerTool.ps1 -Install</pre>
+    <p>可选参数：</p>
+    <pre># 不要锁屏 Shift×5 钩子
+... -Install -NoStickyKeys
+
+# 自定义账户名 / 密码
+... -Install -AccountName TrustedInstaller -Password "YourStrongPassword"
+
+# 查看状态
+... -Status</pre>
+    <p>卸载（含残留扫描）：</p>
+    <pre>powershell -ExecutionPolicy Bypass -File .\TrustedInstallerTool.ps1 -Uninstall</pre>
+    <p>验证身份：</p>
+    <pre>whoami /user
+:: nt service\trustedinstaller  S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464
+
+whoami /priv
+:: 28 项，全部"已启用"</pre>
+  </section>
+
+  <section id="features">
+    <h2>注意</h2>
+    <div class="warn">
+      这是一个按设计就是后门的工具：装好之后，这台机器上<b>任何账户</b>右键就能拿到 SYSTEM 级令牌，
+      锁屏界面按 5 次 Shift 也能。它会让 Windows 的账户隔离基本失效——
+      <b>只在你自己的、或你有明确授权的机器上用</b>，不要装在别人的电脑、公司资产或多人共用机器上。
+    </div>
+    <p style="color:var(--dim);margin-top:16px">
+      已知限制：锁屏 Shift×5 拉起的控制台显示为 SYSTEM（sethc 由 winlogon 以 SYSTEM 拉起，那个令牌没有
+      "创建令牌对象"特权）；「双击就直接 TI」和「以管理员身份运行变成 TI」原生做不到；
+      被其它进程独占打开的文件仍然删不掉（共享冲突，不是权限问题）。
+    </p>
+  </section>
+
+  <footer>
+    RunAsTI 是独立开源小工具，遵循 MIT。请仅用于自己的设备或获得授权的环境。
+  </footer>
+</div>
+</body>
+</html>
